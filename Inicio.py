@@ -51,7 +51,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 import pandas as pd
-
+import plotly.express as px
 from datetime import datetime, timedelta, date
 from zoneinfo import ZoneInfo
 from io import BytesIO
@@ -891,7 +891,143 @@ def mostrar_inicio():
                 "Ganancia final del negocio",
                 formato_pesos(ganancia_final_negocio)
             )
+    # =====================================================
+    # DISTRIBUCIÓN DE LAVADAS POR PRECIO
+    # =====================================================
 
+    st.divider()
+    st.subheader("Distribución de lavadas por precio")
+
+    df_frecuencia = (
+        df_filtrado.groupby("valor_lavada")
+        .size()
+        .reset_index(name="Cantidad")
+        .sort_values("Cantidad", ascending=False)
+    )
+
+    total_lavadas = df_frecuencia["Cantidad"].sum()
+
+    df_frecuencia["Precio"] = (
+        df_frecuencia["valor_lavada"]
+        .apply(formato_pesos)
+    )
+
+    df_frecuencia["Porcentaje"] = (
+        df_frecuencia["Cantidad"] / total_lavadas * 100
+    )
+
+    precio_frecuente = df_frecuencia.iloc[0]
+
+    with st.container(border=True):
+
+        fig = px.pie(
+            df_frecuencia,
+            names="Precio",
+            values="Cantidad",
+            hole=0.60,
+            color_discrete_sequence=[
+                "#22C55E",
+                "#3B82F6",
+                "#F59E0B",
+                "#A855F7",
+                "#EC4899",
+                "#06B6D4",
+                "#EF4444",
+                "#64748B"
+            ]
+        )
+
+        fig.update_traces(
+            textposition="inside",
+            textinfo="percent",
+            textfont_size=14,
+            marker=dict(
+                line=dict(
+                    color="#111827",
+                    width=2
+                )
+            ),
+            hovertemplate=(
+                "<b>%{label}</b><br>"
+                "Lavadas: %{value}<br>"
+                "Participación: %{percent}"
+                "<extra></extra>"
+            )
+        )
+
+        fig.update_layout(
+            autosize=True,
+            height=360,
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            font=dict(color="#FFFFFF"),
+            margin=dict(l=10, r=10, t=15, b=15),
+            showlegend=True,
+            legend=dict(
+                orientation="h",
+                yanchor="top",
+                y=-0.08,
+                xanchor="center",
+                x=0.5
+            ),
+            annotations=[
+                dict(
+                    text=(
+                        f"<b>{total_lavadas}</b>"
+                        "<br>Lavadas"
+                    ),
+                    x=0.5,
+                    y=0.5,
+                    font_size=20,
+                    showarrow=False
+                )
+            ]
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True,
+            config={
+                "displayModeBar": False,
+                "responsive": True
+            }
+        )
+
+        st.divider()
+
+        col_frecuente, col_participacion = st.columns(2)
+
+        with col_frecuente:
+            st.metric(
+                "Lavada más frecuente",
+                precio_frecuente["Precio"]
+            )
+
+        with col_participacion:
+            st.metric(
+                "Participación",
+                f"{precio_frecuente['Porcentaje']:.1f}%"
+            )
+
+        st.markdown("**Detalle por precio**")
+
+        df_visual = df_frecuencia[
+            ["Precio", "Cantidad", "Porcentaje"]
+        ].copy()
+
+        df_visual["Porcentaje"] = (
+            df_visual["Porcentaje"]
+            .apply(lambda x: f"{x:.1f}%")
+        )
+
+        st.dataframe(
+            df_visual,
+            hide_index=True,
+            use_container_width=True
+        )
+
+    st.divider()
+    
     # =====================================================
     # BOTÓN DE DESCARGA
     # =====================================================
