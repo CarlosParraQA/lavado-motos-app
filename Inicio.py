@@ -905,129 +905,165 @@ def mostrar_inicio():
         .sort_values("Cantidad", ascending=False)
     )
 
-    total_lavadas = df_frecuencia["Cantidad"].sum()
+    if df_frecuencia.empty:
+        st.info("No hay lavadas en el periodo seleccionado.")
 
-    df_frecuencia["Precio"] = (
-        df_frecuencia["valor_lavada"]
-        .apply(formato_pesos)
-    )
+    else:
+        total_lavadas = df_frecuencia["Cantidad"].sum()
 
-    df_frecuencia["Porcentaje"] = (
-        df_frecuencia["Cantidad"] / total_lavadas * 100
-    )
-
-    precio_frecuente = df_frecuencia.iloc[0]
-
-    with st.container(border=True):
-
-        fig = px.pie(
-            df_frecuencia,
-            names="Precio",
-            values="Cantidad",
-            hole=0.60,
-            color_discrete_sequence=[
-                "#22C55E",
-                "#3B82F6",
-                "#F59E0B",
-                "#A855F7",
-                "#EC4899",
-                "#06B6D4",
-                "#EF4444",
-                "#64748B"
-            ]
+        df_frecuencia["Precio"] = (
+            df_frecuencia["valor_lavada"]
+            .apply(formato_pesos)
         )
 
-        fig.update_traces(
-            textposition="inside",
-            textinfo="percent",
-            textfont_size=14,
-            marker=dict(
-                line=dict(
-                    color="#111827",
-                    width=2
-                )
-            ),
-            hovertemplate=(
-                "<b>%{label}</b><br>"
-                "Lavadas: %{value}<br>"
-                "Participación: %{percent}"
-                "<extra></extra>"
+        df_frecuencia["Porcentaje"] = (
+            df_frecuencia["Cantidad"] / total_lavadas * 100
+        )
+
+        precio_frecuente = df_frecuencia.iloc[0]
+
+        with st.container(border=True):
+
+            col_detalle, col_grafico = st.columns(
+                [1.2, 1],
+                gap="medium"
             )
-        )
 
-        fig.update_layout(
-            autosize=True,
-            height=360,
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(color="#FFFFFF"),
-            margin=dict(l=10, r=10, t=15, b=15),
-            showlegend=True,
-            legend=dict(
-                orientation="h",
-                yanchor="top",
-                y=-0.08,
-                xanchor="center",
-                x=0.5
-            ),
-            annotations=[
-                dict(
-                    text=(
-                        f"<b>{total_lavadas}</b>"
-                        "<br>Lavadas"
+            # =========================
+            # IZQUIERDA: INDICADORES
+            # =========================
+
+            with col_detalle:
+
+                col_precio, col_porcentaje = st.columns(2)
+
+                with col_precio:
+                    st.metric(
+                        "Lavada más frecuente",
+                        precio_frecuente["Precio"]
+                    )
+
+                with col_porcentaje:
+                    st.metric(
+                        "Participación",
+                        f"{precio_frecuente['Porcentaje']:.1f}%"
+                        .replace(".", ",")
+                    )
+
+                st.markdown("**Detalle por precio**")
+
+                df_visual = df_frecuencia[
+                    ["Precio", "Cantidad", "Porcentaje"]
+                ].copy()
+
+                df_visual["Porcentaje"] = (
+                    df_visual["Porcentaje"].apply(
+                        lambda x: f"{x:.1f}%".replace(".", ",")
+                    )
+                )
+
+                st.dataframe(
+                    df_visual,
+                    hide_index=True,
+                    use_container_width=True
+                )
+
+            # =========================
+            # DERECHA: GRÁFICO
+            # =========================
+
+            with col_grafico:
+
+                fig = px.pie(
+                    df_frecuencia,
+                    names="Precio",
+                    values="Cantidad",
+                    hole=0.62,
+                    color_discrete_sequence=[
+                        "#F97316",
+                        "#FDBA74",
+                        "#C2410C",
+                        "#FBBF24",
+                        "#EA580C",
+                        "#FED7AA",
+                        "#9A3412",
+                        "#D97706"
+                    ]
+                )
+
+                fig.update_traces(
+                    textposition="inside",
+                    textinfo="percent",
+                    textfont=dict(
+                        size=14,
+                        color="#FFFFFF"
                     ),
-                    x=0.5,
-                    y=0.5,
-                    font_size=20,
-                    showarrow=False
+                    marker=dict(
+                        line=dict(
+                            color="#151515",
+                            width=2
+                        )
+                    ),
+                    hovertemplate=(
+                        "<b>%{label}</b><br>"
+                        "Lavadas: %{value}<br>"
+                        "Participación: %{percent}"
+                        "<extra></extra>"
+                    )
                 )
-            ]
-        )
 
-        st.plotly_chart(
-            fig,
-            use_container_width=True,
-            config={
-                "displayModeBar": False,
-                "responsive": True
-            }
-        )
+                fig.update_layout(
+                    autosize=True,
+                    height=320,
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(0,0,0,0)",
+                    font=dict(
+                        color="#FFFFFF",
+                        size=13
+                    ),
+                    margin=dict(
+                        l=10,
+                        r=10,
+                        t=10,
+                        b=10
+                    ),
+                    showlegend=True,
+                    legend=dict(
+                        orientation="h",
+                        yanchor="top",
+                        y=-0.05,
+                        xanchor="center",
+                        x=0.5,
+                        font=dict(size=12)
+                    ),
+                    annotations=[
+                        dict(
+                            text=(
+                                f"<b>{total_lavadas}</b>"
+                                "<br>Lavadas"
+                            ),
+                            x=0.5,
+                            y=0.5,
+                            font=dict(
+                                size=20,
+                                color="#FFFFFF"
+                            ),
+                            showarrow=False
+                        )
+                    ]
+                )
 
-        st.divider()
-
-        col_frecuente, col_participacion = st.columns(2)
-
-        with col_frecuente:
-            st.metric(
-                "Lavada más frecuente",
-                precio_frecuente["Precio"]
-            )
-
-        with col_participacion:
-            st.metric(
-                "Participación",
-                f"{precio_frecuente['Porcentaje']:.1f}%"
-            )
-
-        st.markdown("**Detalle por precio**")
-
-        df_visual = df_frecuencia[
-            ["Precio", "Cantidad", "Porcentaje"]
-        ].copy()
-
-        df_visual["Porcentaje"] = (
-            df_visual["Porcentaje"]
-            .apply(lambda x: f"{x:.1f}%")
-        )
-
-        st.dataframe(
-            df_visual,
-            hide_index=True,
-            use_container_width=True
-        )
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True,
+                    config={
+                        "displayModeBar": False,
+                        "responsive": True
+                    }
+                )
 
     st.divider()
-    
+
     # =====================================================
     # BOTÓN DE DESCARGA
     # =====================================================
