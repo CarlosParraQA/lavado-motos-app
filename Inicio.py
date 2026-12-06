@@ -60,7 +60,10 @@ from database import (crear_tabla,obtener_lavados_por_rango,supabase)
 from auth import login
 from navbar import aplicar_estilos, navbar
 from utils import formato_pesos
-
+from asistencia import (
+    verificar_jornada,
+    mostrar_asistencia_operadores
+)
 from views.Registrar_Lavada import mostrar_registrar_lavada
 from views.Lavadas_Del_Dia import mostrar_lavadas_del_dia
 from views.Cierre_Del_Dia import mostrar_cierre_del_dia
@@ -1231,6 +1234,11 @@ if (
     st.session_state.vista = "Registrar"
     st.rerun()
 
+# =========================================================
+# VERIFICAR ASISTENCIA DEL OPERADOR
+# =========================================================
+
+verificar_jornada()
 
 # =========================================================
 # OBTENER VISTA ACTUAL
@@ -1263,7 +1271,17 @@ elif vista == "Lavadas":
 
 
 elif vista == "Cierre":
-    mostrar_cierre_del_dia()
+
+    tab_pagos, tab_asistencia = st.tabs([
+        "💰 Pagos y gastos",
+        "📅 Asistencia de operadores"
+    ])
+
+    with tab_pagos:
+        mostrar_cierre_del_dia()
+
+    with tab_asistencia:
+        mostrar_asistencia_operadores()
 
 
 elif vista == "Historial":

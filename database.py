@@ -437,3 +437,100 @@ def obtener_lavados_por_rango(fecha_inicio, fecha_fin):
         desde += tamano_pagina
 
     return pd.DataFrame(registros)
+
+# =========================
+# OPERADORES DE LA OPERACIÓN
+# =========================
+
+def obtener_operadores_operacion(solo_activos=True):
+    consulta = (
+        supabase
+        .table("operadores_operacion")
+        .select("id, nombre, activo")
+    )
+
+    if solo_activos:
+        consulta = consulta.eq("activo", True)
+
+    respuesta = consulta.order("nombre").execute()
+
+    return respuesta.data or []
+
+
+def guardar_operador_operacion(nombre):
+    nombre = nombre.strip().title()
+
+    if not nombre:
+        raise ValueError("Debes ingresar un nombre.")
+
+    existentes = obtener_operadores_operacion(False)
+
+    for operador in existentes:
+        if operador["nombre"].casefold() == nombre.casefold():
+            raise ValueError("El operador ya existe.")
+
+    supabase.table("operadores_operacion").insert({
+        "nombre": nombre,
+        "activo": True
+    }).execute()
+
+
+def actualizar_operador_operacion(id_operador, nombre, activo):
+    nombre = nombre.strip().title()
+
+    if not nombre:
+        raise ValueError("Debes ingresar un nombre.")
+
+    supabase.table("operadores_operacion").update({
+        "nombre": nombre,
+        "activo": bool(activo)
+    }).eq("id", int(id_operador)).execute()
+
+
+# =========================
+# ASISTENCIA DE OPERADORES
+# =========================
+
+def obtener_asistencia_operadores(fecha_inicio, fecha_fin):
+    respuesta = (
+        supabase
+        .table("asistencia_operadores")
+        .select("*, operadores_operacion(nombre)")
+        .gte("fecha", str(fecha_inicio))
+        .lte("fecha", str(fecha_fin))
+        .order("fecha")
+        .execute()
+    )
+
+    return respuesta.data or []
+
+
+def registrar_asistencia_operadores(ids_operadores, fecha=None):
+    if fecha is None:
+        fecha = datetime.now(
+            ZoneInfo("America/Bogota")
+        ).date()
+
+    usuario = st.session_state.get("usuario", "Sin usuario")
+
+    registros = [
+        {
+            "operador_id": int(id_operador),
+            "fecha": str(fecha),
+            "registrado_por": usuario
+        }
+        for id_operador in set(ids_operadores)
+    ]
+
+    if registros:
+        supabase.table("asistencia_operadores").upsert(
+            registros,
+            on_conflict="operador_id,fecha",
+            ignore_duplicates=True
+        ).execute()
+
+
+def eliminar_asistencia_operador(id_asistencia):
+    supabase.table("asistencia_operadores").delete().eq(
+        "id", int(id_asistencia)
+    ).execute()
