@@ -134,13 +134,16 @@ def mostrar_modal_precios():
     )
 
     with st.form("form_agregar_precio"):
-        precio_nuevo = st.number_input(
-            "Nuevo precio",
+        nuevo_precio = st.number_input(
+            "Nuevo precio ($)",
             min_value=1,
             step=1000,
             value=8000,
             key="admin_nuevo_precio"
         )
+
+        st.caption(f"Valor: {formato_pesos(nuevo_precio)}")
+
         agregar_precio = st.form_submit_button(
             "Agregar precio",
             use_container_width=True
@@ -148,7 +151,7 @@ def mostrar_modal_precios():
 
     if agregar_precio:
         try:
-            guardar_precio_lavada(precio_nuevo)
+            guardar_precio_lavada(nuevo_precio)
             st.success("Precio agregado correctamente.")
             st.rerun()
         except Exception as error:
@@ -187,12 +190,15 @@ def mostrar_modal_precios():
 
     with st.form(f"form_editar_precio_{id_precio}"):
         nuevo_precio = st.number_input(
-            "Modificar valor",
+            "Modificar valor ($)",
             min_value=1,
             step=1000,
             value=int(precio["valor"]),
             key=f"valor_precio_{id_precio}"
         )
+
+        st.caption(f"Valor: {formato_pesos(nuevo_precio)}")
+
         guardar_precio_cambios = st.form_submit_button(
             "Guardar cambios",
             use_container_width=True
